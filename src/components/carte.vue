@@ -18,7 +18,7 @@ const props = defineProps({
     layer: String,
 });
 
-const emit = defineEmits(["move", "posteSelected"]);
+const emit = defineEmits(["move", "posteSelected", "userMoved"]);
 
 let controle = null;
 const groupes = [];
@@ -113,6 +113,7 @@ onMounted(() => {
     chargerPostes();
     mettreAJourCoordonnees();
     map.on("move", mettreAJourCoordonnees);
+    map.on("dragstart", () => emit("userMoved"));
 
     watch(selectedPoste, (poste) => selectPoste(map, poste), {
         immediate: true,

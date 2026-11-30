@@ -37,6 +37,12 @@ function valider() {
 function updatePosteCoordinate(coordinates) {
     posteData.coordonnees = coordinates;
 }
+
+const carteBougee = ref(false);
+
+function onUserMoved() {
+    carteBougee.value = true;
+}
 </script>
 
 <template>
@@ -69,6 +75,7 @@ function updatePosteCoordinate(coordinates) {
                     hasCoordinatesSelector
                     :layer="posteData.etage"
                     @move="updatePosteCoordinate"
+                    @userMoved="onUserMoved"
                 ></Carte>
             </div>
         </div>
@@ -80,15 +87,24 @@ function updatePosteCoordinate(coordinates) {
             @close="erreur = null"
         />
 
-        <FAB
-            mainTitle="Valider le placement"
-            :mainIcons="{ main: 'bi-geo-alt', stack: 'bi-check' }"
-            @click="valider"
-        ></FAB>
+        <div :class="{ 'fab-inactif': !carteBougee }">
+          <FAB
+              mainTitle="Valider le placement"
+              :mainIcons="{ main: 'bi-geo-alt', stack: 'bi-check' }"
+              @click="valider"
+          ></FAB>
+        </div>
     </main>
 </template>
 
 <style>
+
+.fab-inactif {
+    opacity: 0.45;
+    pointer-events: none;
+    filter: grayscale(1);
+}
+
 .carte-wrapper {
     position: relative;
     height: 100%;
