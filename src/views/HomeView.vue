@@ -1,7 +1,7 @@
 <script setup>
 import UploadPlan from "../components/uploadPlan.vue";
 import { etagesConfig } from "@/store/etages";
-import { fetchDatas, fetchPostes } from "@/store/postes";
+import { fetchDatas, fetchPostes, construirePayloadPourServeur } from "@/store/postes";
 import { NomPoste, getNomPoste } from "@/store/posteData";
 import { ref, computed, onMounted } from "vue";
 import AnnexesPDF from "@/components/AnnexesPDF.vue";
@@ -19,9 +19,6 @@ const postes = ref(fetchPostes());
 function getNbPostes(etage) {
     return postes.value.filter((p) => p.etage === etage).length;
 }
-// Possible de le faire en computed, mais complexifie le code
-// const getNbPostes = (etage) =>
-//    computed(() => postes.filter((p) => p.etage === etage).length);
 
 function generateStats() {
     const stats = [];
@@ -92,10 +89,11 @@ function generatePdfAnnexes(annexesHtml) {
 
 
 async function save(datas) {
+  const payload = await construirePayloadPourServeur();
   const res = await fetch(urlSendAPI, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(datas),
+    body: JSON.stringify(payload),
   })
   if (! res.ok) {
     throw new Error(`HTTP ${res.status}`);

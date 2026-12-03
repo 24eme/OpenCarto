@@ -3,9 +3,14 @@ import './assets/main.css'
 import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
-import { hydrateFromServer } from "@/store/postes";
+import { importFromServer } from "@/store/postes";
+import { importEtagesDepuisStorage } from '@/store/etages.js'
 
-await hydrateFromServer();
+//si le chargement de l'appli est trop longue changer cette mecanique
+//ou mettre un loader en attendant
+await importFromServer();
+
+importEtagesDepuisStorage();
 
 const app = createApp(App)
 

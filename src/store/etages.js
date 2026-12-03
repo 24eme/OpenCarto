@@ -1,20 +1,8 @@
 import { reactive } from 'vue'
+import { datasRef, ecrirePlans } from './postes.js'
+import { putPlanImage } from './db.js'
 
-
-export const etagesConfig = reactive([
-  {
-    id: 'rdc',
-    label: 'RDC',
-    image: '/data/carte_placeholder_2.jpg',
-    bounds: [[0, 0], [1414, 2000]],
-  },
-  {
-    id: 'etage1',
-    label: 'Étage 1',
-    image: '/data/carte_placeholder.png',
-    bounds: [[0, 0], [1081, 1536]],
-  },
-])
+export const etagesConfig = reactive([])
 
 export function etageid2label(etageid) {
   return etagesConfig.find((etage) => etage.id === etageid).label;
@@ -28,8 +16,16 @@ function normalizeLabel(label) {
     .replace(/(^-|-$)/g, '')
 }
 
-export function ajouterEtage(label, image, bounds) {
+export async function ajouterEtage(label, blob, bounds) {
   const cle = normalizeLabel(label)
-  etagesConfig.push({ id: cle, label: label, image: image, bounds: bounds })
+  const meta = { id: cle, label, bounds }
+
+  etagesConfig.push(meta)
+  await putPlanImage(cle, blob)
+  ecrirePlans([...datasRef.value.plans, meta])
   return cle
+}
+
+export function importEtagesDepuisStorage() {
+  etagesConfig.splice(0, etagesConfig.length, ...(datasRef.value.plans ?? []))
 }

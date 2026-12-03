@@ -4,33 +4,38 @@ import { ajouterEtage } from '../store/etages.js'
 
 //avec vue on fait remonter les evenements
 //la on envoit levenement pour fermer la modale
-const emit = defineEmits(['fermer'])
+const emit = defineEmits(['fermer']);
 
-const nomPlan = ref('')
-const fichier = ref(null)
+const nomPlan = ref('');
+const fichier = ref(null);
 
 function onFichierSelectionne(event) {
-  fichier.value = event.target.files[0] ?? null
+  fichier.value = event.target.files[0] ?? null;
 }
 
-function ajouter() {
-    if (!fichier.value || !nomPlan.value) {
-        return false;
-    }
+function lireDimensions(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image()
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img) }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image illisible')) }
+    img.src = url;
+  })
+}
 
-  const url = URL.createObjectURL(fichier.value)
-  const image = new Image()
-
-  //on charge l'image dans un élément <img> invisible
-  //uniquement pour lire ses dimensions réelles une fois décodée.
-  image.onload = () => {
-    const bounds = [[0, 0], [image.naturalHeight, image.naturalWidth]]
-    ajouterEtage(nomPlan.value.trim(), url, bounds)
-    emit('fermer')
+async function ajouter() {
+  if (!fichier.value || !nomPlan.value) {
+    return;
   }
 
-
-  image.src = url
+  try {
+    const img = await lireDimensions(fichier.value);
+    const bounds = [[0, 0], [img.naturalHeight, img.naturalWidth]];
+    await ajouterEtage(nomPlan.value.trim(), fichier.value, bounds);
+    emit('fermer');
+  } catch (e) {
+    console.error(e);
+  }
 }
 </script>
 

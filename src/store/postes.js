@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { getPlanImage } from './db.js'
 
 const STORAGE_KEY = "datas";
 const urlReceiveApi = "";
@@ -11,7 +12,9 @@ function marquerEnModif() {
 
 function lireStorage() {
   const brut = localStorage.getItem(STORAGE_KEY);
-  if (!brut) return { plans: [], passageId: null, postes: [] };
+  if (!brut) {
+    return { plans: [], passageId: null, postes: [] };
+  }
   try {
     const parsed = JSON.parse(brut);
 
@@ -31,35 +34,52 @@ function lireStorage() {
   }
 }
 
-const datasRef = ref(lireStorage())
-const postesRef = ref(datasRef.value.postes)
+const datasRef = ref(lireStorage());
+const postesRef = ref(datasRef.value.postes);
 
 export { postesRef, datasRef }
 
-export async function hydrateFromServer() {
-    if (enModif) {
-        console.warn("hydrateFromServer ignorée : modifications locales en cours");
-        return;
-    }
+import { putPlanImage, dataURLtoBlob } from './db.js'
 
-    try {
-        const res = await fetch(urlReceiveApi, { method: 'GET' });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+export async function importFromServer() {
+  if (enModif) {
+    console.warn("importFromServer ignorée : modifications locales en cours");
+    return;
+  }
+
+  try {
+    const res = await fetch(urlReceiveApi, { method: 'GET' });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const datas = await res.json();
+
+    const plansMeta = [];
+    const imagesToStore = [];
+    for (const plan of (datas.plans ?? [])) {
+      const { image, ...meta } = plan;
+      plansMeta.push(meta);
+      if (image) {
+        try {
+          imagesToStore.push({ id: plan.id, blob: dataURLtoBlob(image) });
+        } catch (e) {
+          console.error(`Image invalide pour le plan ${plan.id}`, e);
         }
-        const datas = await res.json();
-
-        datasRef.value = {
-            plans: datas.plans ?? [],
-            passageId: datas.passageId ?? null,
-            postes: datas.postes ?? [],
-        };
-        postesRef.value = datasRef.value.postes;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(datasRef.value));
-    } catch (e) {
-        console.error('mauvaise réception des données : ', e);
-        return;
+      }
     }
+
+    await Promise.all(imagesToStore.map(({ id, blob }) => putPlanImage(id, blob)));
+
+    datasRef.value = {
+      plans: plansMeta,
+      passageId: datas.passageId ?? null,
+      postes: datas.postes ?? [],
+    }
+    postesRef.value = datasRef.value.postes;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(datasRef.value));
+  } catch (e) {
+    console.error('mauvaise réception des données : ', e);
+  }
 }
 
 // les valeurs de start et end sont incluses
@@ -105,8 +125,8 @@ export function createPoste(poste) {
     id: Date.now().toString(36) + Math.random().toString(36).substring(2),
     creeLe: new Date().toISOString(),
   }
-  ecrirePostes([...postesRef.value, nouveauPoste])
-  return nouveauPoste
+  ecrirePostes([...postesRef.value, nouveauPoste]);
+  return nouveauPoste;
 }
 
 export function updateConsommation(id, pourcentage, commentaire, anomalies) {
@@ -128,4 +148,32 @@ export function updateConsommation(id, pourcentage, commentaire, anomalies) {
   });
 
   ecrirePostes(nouveaux);
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  })
+}
+
+export async function construirePayloadPourServeur() {
+  const datas = datasRef.value;
+  const plans = await Promise.all(
+    datas.plans.map(async (plan) => {
+      const blob = await getPlanImage(plan.id);
+      if (!blob) {
+        return plan;
+      }
+      const image = await blobToBase64(blob);
+      return { ...plan, image };
+    })
+  )
+  return {
+    passageId: datas.passageId,
+    postes: datas.postes,
+    plans,
+  };
 }
