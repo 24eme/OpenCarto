@@ -1,8 +1,8 @@
 <script setup>
 import { onMounted, onUnmounted, watch, inject } from "vue";
-import { etagesConfig } from "@/store/etages.js";
+import { etagesConfig, normalizeLabel } from "@/store/etages.js";
 import { posteData, PosteStatuts, getPrefixPoste } from "@/store/posteData.js";
-import { fetchPostes } from "@/store/postes.js";
+import { postesRef, datasRef } from "@/store/postes.js";
 import { getPlanImage } from "@/store/db.js";
 import {
     toLeafletMarker,
@@ -25,17 +25,31 @@ const groupes = [];
 const imageObjectUrls = [];
 const selectedPoste = inject("selectedPoste", undefined);
 const filteredPostes = inject("filteredPostes", []);
-const postes = fetchPostes();
+
+function construireCleImage(etage) {
+  const planId = datasRef.value.plan?.id;
+  if (planId == null) {
+    return null;
+  }
+  return `${planId}::${normalizeLabel(etage.label)}::${etage.id}`;
+}
 
 async function resoudreImage(etage) {
-  const blob = await getPlanImage(etage.id);
-  if (blob) {
-    const url = URL.createObjectURL(blob);
-    imageObjectUrls.push(url);
-    return url;
+  const cle = construireCleImage(etage);
+  if (!cle) {
+    console.warn("Clé non construite");
+    return null;
   }
 
-  return etage.image ?? null;
+  const blob = await getPlanImage(cle);
+  if (!blob) {
+    console.warn(`Pas d'image en Indexed Base pour la clé ${cle}`);
+    return null;
+  }
+
+  const url = URL.createObjectURL(blob);
+  imageObjectUrls.push(url);
+  return url;
 }
 
 async function construireGroupeEtage(etage) {
@@ -97,10 +111,11 @@ onMounted(async () => {
 
   watch(selectedPoste, (poste) => selectPoste(map, poste), { immediate: true });
   watch(filteredPostes, (postes) => setFiltered(map, postes), { immediate: true });
-  watch(postes, () => {
+  watch(postesRef, () => {
     removeAllMarkers(map, initialLayer);
     chargerPostes();
   }, { deep: true });
+
 });
 
 onUnmounted(() => {
@@ -110,8 +125,8 @@ onUnmounted(() => {
 
 function chargerPostes() {
     try {
-        postes.forEach((poste) => {
-            const groupe = groupes.find((g) => g.id === poste.etage);
+        postesRef.value.forEach((poste) => {
+            const groupe = groupes.find((g) => String(g.id) === String(poste.etage));
             if (!groupe || !poste.coordonnees) return;
 
             const leafletMarker = toLeafletMarker(poste)

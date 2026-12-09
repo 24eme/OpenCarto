@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { normalizeLabel } from './etages.js'
 import { getPlanImage } from './db.js'
 
 const STORAGE_KEY = "datas";
@@ -13,24 +14,24 @@ function marquerEnModif() {
 function lireStorage() {
   const brut = localStorage.getItem(STORAGE_KEY);
   if (!brut) {
-    return { plans: [], passageId: null, postes: [] };
+    return { plan: null, passageId: null, postes: [] };
   }
   try {
     const parsed = JSON.parse(brut);
 
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       console.error("Format de storage invalide, réinitialisation.");
-      return { plans: [], passageId: null, postes: [] };
+      return { plan: null, passageId: null, postes: [] };
     }
 
     return {
-      plans: parsed.plans ?? [],
+      plan: parsed.plan ?? null,
       passageId: parsed.passageId ?? null,
       postes: parsed.postes ?? [],
     };
   } catch (e) {
     console.error("Données corrompues dans localStorage, réinitialisation.", e);
-    return { plans: [], passageId: null, postes: [] };
+    return { plan: null, passageId: null, postes: [] };
   }
 }
 
@@ -60,33 +61,54 @@ export async function importFromServer() {
   }
 
   try {
-    const res = await fetch(urlGetApi, { method: 'GET' });
+    const res = await fetch(urlGetApi + datasRef.value.passageId, { method: 'GET' });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
     const datas = await res.json();
 
-    const plansArray = toArray(datas.plans);
+    const planFromServer = toArray(datas.plan)[0];
     const postesArray = toArray(datas.postes);
 
-    const plansMeta = [];
+    let planMeta = null;
     const imagesToStore = [];
-    for (const plan of plansArray) {
-      const { image, ...meta } = plan;
-      plansMeta.push(meta);
-      if (image) {
-        try {
-          imagesToStore.push({ id: plan.id, blob: dataURLtoBlob(image) });
-        } catch (e) {
-          console.error(`Image invalide pour le plan ${plan.id}`, e);
+
+    if (planFromServer) {
+      const planId = planFromServer.id;
+      const etagesMeta = {};
+
+      (planFromServer.etages).forEach((etage, index) => {
+        etagesMeta[index] = {
+          label:  etage.label,
+          bounds: etage.bounds,
+        };
+        if (etage.image) {
+          try {
+            imagesToStore.push({
+              id: `${planId}::${normalizeLabel(etage.label)}::${index}`,
+              blob: dataURLtoBlob(etage.image),
+            });
+          } catch (e) {
+            console.error(`Image invalide ${planId} étage ${index}`, e);
+          }
         }
-      }
+      });
+
+      planMeta = {
+        id:           planId,
+        dateCreation:  planFromServer.dateCreation,
+        etablissement: planFromServer.etablissement,
+        identifiant:   planFromServer.identifiant,
+        etages:        etagesMeta,
+      };
     }
 
-    await Promise.all(imagesToStore.map(({ id, blob }) => putPlanImage(id, blob)));
+    await Promise.all(
+      imagesToStore.map(({ id, blob }) => putPlanImage(id, blob))
+    );
 
     datasRef.value = {
-      plans: plansMeta,
+      plan: planMeta,
       passageId: datas.passageId,
       postes: postesArray,
     };
@@ -120,9 +142,9 @@ export function ecrirePostes(postes) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(datasRef.value));
 }
 
-export function ecrirePlans(plans) {
+export function ecrirePlan(plan) {
   marquerEnModif();
-  datasRef.value.plans = plans;
+  datasRef.value.plan = plan;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(datasRef.value));
 }
 
@@ -176,19 +198,40 @@ function blobToBase64(blob) {
 
 export async function construirePayloadPourServeur() {
   const datas = datasRef.value;
-  const plans = await Promise.all(
-    datas.plans.map(async (plan) => {
-      const blob = await getPlanImage(plan.id);
+  const plan = datas.plan;
+
+  if (!plan) {
+    return {
+      passageId: datas.passageId,
+      postes: datas.postes,
+      plan: [],
+    };
+  }
+
+  const planId = plan.id;
+  const etagesArray = await Promise.all(
+    Object.entries(plan.etages).map(async ([index, etage]) => {
+      const blob = await getPlanImage(`${planId}::${normalizeLabel(etage.label)}::${index}`);
       if (!blob) {
-        return plan;
+        return { label: etage.label, bounds: etage.bounds };
       }
-      const image = await blobToBase64(blob);
-      return { ...plan, image };
+      return {
+        label:  etage.label,
+        bounds: etage.bounds,
+        image:  await blobToBase64(blob),
+      };
     })
-  )
+  );
+
   return {
     passageId: datas.passageId,
     postes: datas.postes,
-    plans,
+    plan: {
+      id:            plan.id,
+      dateCreation:  plan.dateCreation,
+      etablissement: plan.etablissement,
+      identifiant:   plan.identifiant,
+      etages:        etagesArray,
+    },
   };
 }

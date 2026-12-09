@@ -90,7 +90,7 @@ function generatePdfAnnexes(annexesHtml) {
 
 async function save(datas) {
   const payload = await construirePayloadPourServeur();
-  const res = await fetch(urlSendAPI, {
+  const res = await fetch(urlSendToApi + datas.passageId, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify(payload),
