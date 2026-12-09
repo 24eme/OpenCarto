@@ -41,6 +41,18 @@ export { postesRef, datasRef }
 
 import { putPlanImage, dataURLtoBlob } from './db.js'
 
+function toArray(value) {
+  if (Array.isArray(value)) {
+    return value;
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.values(value);
+  }
+
+  return [];
+}
+
 export async function importFromServer() {
   if (enModif) {
     console.warn("importFromServer ignorée : modifications locales en cours");
@@ -48,15 +60,18 @@ export async function importFromServer() {
   }
 
   try {
-    const res = await fetch(urlReceiveApi, { method: 'GET' });
+    const res = await fetch(urlGetApi, { method: 'GET' });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
     const datas = await res.json();
 
+    const plansArray = toArray(datas.plans);
+    const postesArray = toArray(datas.postes);
+
     const plansMeta = [];
     const imagesToStore = [];
-    for (const plan of (datas.plans ?? [])) {
+    for (const plan of plansArray) {
       const { image, ...meta } = plan;
       plansMeta.push(meta);
       if (image) {
@@ -72,10 +87,10 @@ export async function importFromServer() {
 
     datasRef.value = {
       plans: plansMeta,
-      passageId: datas.passageId ?? null,
-      postes: datas.postes ?? [],
-    }
-    postesRef.value = datasRef.value.postes;
+      passageId: datas.passageId,
+      postes: postesArray,
+    };
+    postesRef.value = postesArray;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(datasRef.value));
   } catch (e) {
     console.error('mauvaise réception des données : ', e);
