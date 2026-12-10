@@ -126,7 +126,7 @@ onUnmounted(() => {
 function chargerPostes() {
     try {
         postesRef.value.forEach((poste) => {
-            const groupe = groupes.find((g) => String(g.label) === String(poste.etage));
+            const groupe = groupes.find((g) => normalizeLabel(g.label) === normalizeLabel(poste.etage));
             if (!groupe || !poste.coordonnees) return;
 
             const leafletMarker = toLeafletMarker(poste)
