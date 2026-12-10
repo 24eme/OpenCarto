@@ -93,7 +93,7 @@ onMounted(async () => {
     emit("move", { lat: centre.lat, lng: centre.lng });
   }
 
-  const initialLayerIndex = groupes.findIndex(g => g.id === props.layer);
+  const initialLayerIndex = groupes.findIndex(g => g.label === props.layer);
   const initialLayer = initialLayerIndex !== -1 ? groupes[initialLayerIndex] : groupes[0];
 
   if (!initialLayer) {
@@ -126,7 +126,7 @@ onUnmounted(() => {
 function chargerPostes() {
     try {
         postesRef.value.forEach((poste) => {
-            const groupe = groupes.find((g) => String(g.id) === String(poste.etage));
+            const groupe = groupes.find((g) => String(g.label) === String(poste.etage));
             if (!groupe || !poste.coordonnees) return;
 
             const leafletMarker = toLeafletMarker(poste)
