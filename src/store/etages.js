@@ -4,8 +4,9 @@ import { putPlanImage } from './db.js'
 
 export const etagesConfig = reactive([])
 
-export function etageid2label(etageid) {
-  return etagesConfig.find((etage) => String(etage.id) === String(etageid)).label;
+export function etageid2label(etageLabel) {
+  const found = etagesConfig.find((etage) => String(etage.label) === String(etageLabel));
+  return found.label;
 }
 
 export function normalizeLabel(label) {
