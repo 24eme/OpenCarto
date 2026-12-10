@@ -5,12 +5,14 @@ import { putPlanImage } from './db.js'
 export const etagesConfig = reactive([])
 
 export function etageid2label(etageLabel) {
-  const found = etagesConfig.find((etage) => String(etage.label) === String(etageLabel));
+  const found = etagesConfig.find(
+    (etage) => normalizeLabel(etage.label) === normalizeLabel(etageLabel),
+  );
   return found.label;
 }
 
 export function normalizeLabel(label) {
-  return label
+  return String(label)
     .toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
