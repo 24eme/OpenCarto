@@ -18,11 +18,19 @@ export function normalizeLabel(label) {
 
 
 export async function ajouterEtage(label, blob, bounds) {
-  const plan = datasRef.value.plan;
-  if (!plan || !plan.id) {
-    console.error("Aucun plan en storage");
-    return null;
-  }
+  let plan = datasRef.value.plan;
+
+  if (!plan) {
+      const passageIdParts = datasRef.value.passageId.split('-');
+      plan = {
+        id: 'PLAN-' + passageIdParts[1] + '-' + passageIdParts[2],
+        dateCreation: null,
+        etablissement: 'ETABLISSEMENT-' + passageIdParts[1],
+        identifiant: passageIdParts[1] + '-' + passageIdParts[2],
+        etages: {},
+      };
+    }
+
   const planId = plan.id;
   const etages = { ...(plan.etages) };
   const nextIndex = Object.keys(etages).reduce(
