@@ -3,7 +3,7 @@ import { normalizeLabel } from './etages.js'
 import { getPlanImage } from './db.js'
 
 const STORAGE_KEY = "datas";
-const urlReceiveApi = "";
+const urlGetApi = "";
 
 let enModif = false;
 
@@ -110,6 +110,7 @@ export async function importFromServer() {
     datasRef.value = {
       plan: planMeta,
       passageId: datas.passageId,
+      etablissementRS: datas.etablissementRS.replaceAll(" ", "\u00A0"),
       postes: postesArray,
     };
     postesRef.value = postesArray;
@@ -203,6 +204,7 @@ export async function construirePayloadPourServeur() {
   if (!plan) {
     return {
       passageId: datas.passageId,
+      etablissementRS: datas.etablissementRS,
       postes: datas.postes,
       plan: [],
     };
@@ -225,6 +227,7 @@ export async function construirePayloadPourServeur() {
 
   return {
     passageId: datas.passageId,
+    etablissementRS: datas.etablissementRS,
     postes: datas.postes,
     plan: {
       id:            plan.id,

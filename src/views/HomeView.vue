@@ -7,8 +7,8 @@ import { ref, computed, onMounted } from "vue";
 import AnnexesPDF from "@/components/AnnexesPDF.vue";
 import { jsPDF } from "jspdf";
 
-let urlSendAPI = "";
-let clientName = ref("Potel & Chabot");
+let urlSendToApi = "";
+const clientName = ref(fetchDatas()).value.etablissementRS;
 let url = null;
 const etages = ref(etagesConfig);
 const modaleOuverte = ref(false);

@@ -6,7 +6,7 @@ import OverCard from "@/components/OverCard.vue"
 import FAB from "@/components/FAB.vue"
 import Filters from "@/components/Filters.vue";
 import { etagesConfig } from "@/store/etages";
-import { ecrirePostes, fetchPostes } from "@/store/postes";
+import { ecrirePostes, fetchPostes, fetchDatas } from "@/store/postes";
 import { provide, readonly, ref, unref, watch, computed, capitalize } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { newHistoryEntry, PosteStatuts } from "@/store/posteData";
@@ -14,7 +14,7 @@ import { newHistoryEntry, PosteStatuts } from "@/store/posteData";
 const route = useRoute();
 const router = useRouter();
 
-const clientName = ref("Potel & Chabot");
+const clientName = ref(fetchDatas()).value.etablissementRS;
 const postes = ref(fetchPostes());
 const selectedPoste = ref({});
 const selectedFilters = ref([]);
