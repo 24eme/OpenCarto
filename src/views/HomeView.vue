@@ -9,7 +9,6 @@ import { jsPDF } from "jspdf";
 
 let urlSendToApi = "";
 const clientName = ref(fetchDatas()).value.etablissementRS;
-let url = null;
 const etages = ref(etagesConfig);
 const modaleOuverte = ref(false);
 const datas = ref(fetchDatas());
@@ -51,12 +50,6 @@ onMounted(() => {
   const params = new URLSearchParams(window.location.search);
   if(params.get('url')) {
     localStorage.setItem("url", params.get('url'));
-  }
-  if(params.get('client')) {
-    localStorage.setItem("client", params.get('client'));
-  }
-  if(localStorage.getItem('client')) {
-    clientName.value = localStorage.getItem('client');
   }
   window.addEventListener("click", function (e) {
     if (e.target == pdfGenerationButton.value) {
