@@ -126,7 +126,7 @@ async function save(datas) {
                       name: 'etage',
                       params: { etage: normalizeLabel(etage.label) },
                   }"
-                  >{{ etage.label }} <span class="badge text-bg-primary rounded-pill">{{ getNbPostes(etage.id) }} postes</span>
+                  >{{ etage.label }} <span class="badge text-bg-primary rounded-pill">{{ getNbPostes(etage.label) }} poste(s)</span>
               </RouterLink>
             </div>
 
