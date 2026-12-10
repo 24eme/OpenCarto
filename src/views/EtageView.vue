@@ -84,12 +84,14 @@ selectedPoste.value = postes.value.find((p) => p.id === route.params.poste);
 provide("selectedPoste", readonly(selectedPoste))
 provide("filteredPostes", readonly(filteredPostes))
 
-function checkEtage(etage) {
-    if (etagesConfig.find(({ id }) => id === etage) === undefined) {
-        router.push({ name: "home" }); // pseudo 404
+function checkEtage(paramEtage) {
+    const etage = etagesConfig.find((e) => e.label === paramEtage);
+    if (!etage) {
+        router.push({ name: 'home' }); //pseudo 404
         return;
     }
-    loadedEtage.value = etage;
+
+    loadedEtage.value = etage.label;
 }
 
 function updateFilters(filters) {
