@@ -4,10 +4,8 @@ import { putPlanImage } from './db.js'
 
 export const etagesConfig = reactive([])
 
-export function etageid2label(etageLabel) {
-  const found = etagesConfig.find(
-    (etage) => normalizeLabel(etage.label) === normalizeLabel(etageLabel),
-  );
+export function etageid2label(etageId) {
+  const found = etagesConfig.find((etage) => etage.id === etageId));
   return found.label;
 }
 
@@ -18,7 +16,6 @@ export function normalizeLabel(label) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '')
 }
-
 
 export async function ajouterEtage(label, blob, bounds) {
   let plan = datasRef.value.plan;

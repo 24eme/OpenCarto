@@ -1,13 +1,13 @@
 <script setup>
 import UploadPlan from "../components/uploadPlan.vue";
-import { etagesConfig } from "@/store/etages";
+import { etagesConfig, etageid2label } from "@/store/etages";
 import { fetchDatas, fetchPostes, construirePayloadPourServeur } from "@/store/postes";
 import { NomPoste, getNomPoste } from "@/store/posteData";
 import { ref, computed, onMounted } from "vue";
 import AnnexesPDF from "@/components/AnnexesPDF.vue";
 import { jsPDF } from "jspdf";
 
-let urlSendToApi = "";
+let urlSendToApi = "http://localhost:8000/app_dev.php/tournee-technicien/planitor/suivi_infestation/save_in_tournee/";
 const clientName = ref(fetchDatas()).value.etablissementRS;
 const etages = ref(etagesConfig);
 const modaleOuverte = ref(false);
@@ -53,7 +53,7 @@ onMounted(() => {
   }
   window.addEventListener("click", function (e) {
     if (e.target == pdfGenerationButton.value) {
-      generatePdfAnnexes(annexesHtml);
+      // generatePdfAnnexes(annexesHtml);
       save(datas.value);
     }
   });
@@ -117,7 +117,7 @@ async function save(datas) {
               <RouterLink class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" v-for="(etage, rang) in etages"
                   :to="{
                       name: 'etage',
-                      params: { etage: normalizeLabel(etage.label) },
+                      params: { etage: etageid2label(rang) },
                   }"
                   >{{ etage.label }} <span class="badge text-bg-primary rounded-pill">{{ getNbPostes(etage.label) }} poste(s)</span>
               </RouterLink>

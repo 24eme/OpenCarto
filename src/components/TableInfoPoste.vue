@@ -139,7 +139,7 @@ function formatDate(datestring) {
                         </tr>
                         <tr>
                             <td>Étage</td>
-                            <td>{{ etageid2label(poste.etage) }}</td>
+                            <td>a completer</td>
                         </tr>
                         <tr>
                             <td>Zone</td>
